@@ -132,7 +132,7 @@ function Landing({ onViewCourseDetails, onViewProfessorReviews }) {
   useEffect(() => {
     setCoursesPage(1);
     setProfessorsPage(1);
-  }, [searchQuery]);
+  }, [searchQuery, selectedDepartment]);
 
   useEffect(() => {
     const getGridColumns = (el) => {

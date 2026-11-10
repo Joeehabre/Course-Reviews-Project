@@ -194,6 +194,50 @@ function Admin({ user }) {
     }
   }
 
+  const handleToggleBlock = async (u) => {
+    setUsersSavingId(`block:${u.id}`)
+    setUsersError("")
+    try {
+      if (u.is_blocked) {
+        await api.users.unblockUser(u.id)
+        patchUserLocal(u.id, { is_blocked: false })
+      } else {
+        await api.users.blockUser(u.id)
+        patchUserLocal(u.id, { is_blocked: true })
+      }
+    } catch (err) {
+      setUsersError(err.message || "Failed to update user block status")
+    } finally {
+      setUsersSavingId("")
+    }
+  }
+
+  const handleMute = async (u, minutes) => {
+    setUsersSavingId(`mute:${u.id}`)
+    setUsersError("")
+    try {
+      const res = await api.users.muteUser(u.id, minutes)
+      patchUserLocal(u.id, { muted_until: res.muted_until })
+    } catch (err) {
+      setUsersError(err.message || "Failed to mute user")
+    } finally {
+      setUsersSavingId("")
+    }
+  }
+
+  const handleUnmute = async (u) => {
+    setUsersSavingId(`unmute:${u.id}`)
+    setUsersError("")
+    try {
+      await api.users.unmuteUser(u.id)
+      patchUserLocal(u.id, { muted_until: null })
+    } catch (err) {
+      setUsersError(err.message || "Failed to unmute user")
+    } finally {
+      setUsersSavingId("")
+    }
+  }
+
   const moderateReview = async (reviewId, newStatus) => {
     setModeratingId(`${newStatus}:${reviewId}`)
     try {
@@ -543,64 +587,139 @@ function Admin({ user }) {
           )}
 
           <div className="admin-user-list">
-            {users.map((u) => (
-              <article key={u.id} className="admin-user-card">
-                <div className="admin-user-header">
-                  <div>
-                    <h3>{u.student_username || u.professor_name || "User"}</h3>
-                    <p>ID: {u.id}</p>
-                    <p>Created: {new Date(u.created_at).toLocaleDateString()}</p>
-                    <p>Last Login: {u.last_login ? new Date(u.last_login).toLocaleString() : "Never"}</p>
-                  </div>
-                </div>
+            {users.map((u) => {
+              const isCurrentAdmin = (user?.user?.id && u.id === user.user.id) || (user?.id && u.id === user.id)
+              const isMuted = Boolean(u.muted_until && new Date(u.muted_until) > new Date())
 
-                <div className="admin-user-controls">
-                  <div className="admin-field">
-                    <label>Status</label>
-                    <select
-                      value={u.draft_status}
-                      onChange={(e) => patchUserLocal(u.id, { draft_status: e.target.value })}
-                    >
-                      {USER_STATUS_OPTIONS.map((s) => (
-                        <option key={s} value={s}>{formatLabel(s)}</option>
-                      ))}
-                    </select>
-
-                    <button
-                      className="admin-save-btn"
-                      onClick={() => saveUserStatus(u)}
-                      disabled={usersSavingId === `status:${u.id}`}
-                    >
-                      {usersSavingId === `status:${u.id}` ? "Saving..." : "Save Status"}
-                    </button>
+              return (
+                <article key={u.id} className="admin-user-card">
+                  <div className="admin-user-header">
+                    <div>
+                      <h3>{u.student_username || u.professor_name || "User"}</h3>
+                      <p>ID: {u.id}</p>
+                      <p>Created: {new Date(u.created_at).toLocaleDateString()}</p>
+                      <p>Last Login: {u.last_login ? new Date(u.last_login).toLocaleString() : "Never"}</p>
+                      <div className="admin-card-row" style={{ marginTop: "6px" }}>
+                        {u.is_blocked && (
+                          <span className="chip chip-severity chip-critical">Blocked</span>
+                        )}
+                        {isMuted && (
+                          <span className="chip chip-severity chip-medium">
+                            Muted until {new Date(u.muted_until).toLocaleTimeString()}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="admin-field">
-                    <label>Roles</label>
-                    <div className="role-grid">
-                      {ROLE_OPTIONS.map((roleName) => (
-                        <label key={roleName} className="role-chip">
-                          <input
-                            type="checkbox"
-                            checked={(u.draft_roles || []).includes(roleName)}
-                            onChange={(e) => toggleRole(u.id, roleName, e.target.checked)}
-                          />
-                          <span>{formatLabel(roleName)}</span>
-                        </label>
-                      ))}
+                  <div className="admin-user-controls">
+                    <div className="admin-field">
+                      <label>Status</label>
+                      <select
+                        value={u.draft_status}
+                        onChange={(e) => patchUserLocal(u.id, { draft_status: e.target.value })}
+                      >
+                        {USER_STATUS_OPTIONS.map((s) => (
+                          <option key={s} value={s}>{formatLabel(s)}</option>
+                        ))}
+                      </select>
+
+                      <button
+                        className="admin-save-btn"
+                        onClick={() => saveUserStatus(u)}
+                        disabled={usersSavingId === `status:${u.id}`}
+                      >
+                        {usersSavingId === `status:${u.id}` ? "Saving..." : "Save Status"}
+                      </button>
                     </div>
 
-                    <button
-                      className="admin-save-btn"
-                      onClick={() => saveUserRoles(u)}
-                      disabled={usersSavingId === `roles:${u.id}`}
-                    >
-                      {usersSavingId === `roles:${u.id}` ? "Saving..." : "Save Roles"}
-                    </button>
+                    <div className="admin-field">
+                      <label>Roles</label>
+                      <div className="role-grid">
+                        {ROLE_OPTIONS.map((roleName) => (
+                          <label key={roleName} className="role-chip">
+                            <input
+                              type="checkbox"
+                              checked={(u.draft_roles || []).includes(roleName)}
+                              onChange={(e) => toggleRole(u.id, roleName, e.target.checked)}
+                            />
+                            <span>{formatLabel(roleName)}</span>
+                          </label>
+                        ))}
+                      </div>
+
+                      <button
+                        className="admin-save-btn"
+                        onClick={() => saveUserRoles(u)}
+                        disabled={usersSavingId === `roles:${u.id}`}
+                      >
+                        {usersSavingId === `roles:${u.id}` ? "Saving..." : "Save Roles"}
+                      </button>
+                    </div>
+
+                    <div className="admin-field">
+                      <label>Moderation</label>
+                      {isCurrentAdmin ? (
+                        <p style={{ fontSize: "0.85rem", color: "#6b7280", margin: "8px 0" }}>
+                          Current Account (Protected)
+                        </p>
+                      ) : (
+                        <>
+                          <button
+                            className="admin-refresh-btn"
+                            style={{
+                              width: "100%",
+                              background: u.is_blocked ? "#1f2937" : "#b91c1c",
+                              color: "#fff",
+                            }}
+                            onClick={() => handleToggleBlock(u)}
+                            disabled={usersSavingId === `block:${u.id}`}
+                          >
+                            {usersSavingId === `block:${u.id}`
+                              ? "Updating..."
+                              : u.is_blocked
+                              ? "Unblock User"
+                              : "Block User"}
+                          </button>
+
+                          {isMuted ? (
+                            <button
+                              className="admin-refresh-btn"
+                              style={{ width: "100%", marginTop: "8px" }}
+                              onClick={() => handleUnmute(u)}
+                              disabled={usersSavingId === `unmute:${u.id}`}
+                            >
+                              {usersSavingId === `unmute:${u.id}` ? "Unmuting..." : "Unmute User"}
+                            </button>
+                          ) : (
+                            <div style={{ display: "flex", gap: "6px", marginTop: "8px" }}>
+                              <select
+                                value={u.draft_mute_minutes || 1440}
+                                onChange={(e) => patchUserLocal(u.id, { draft_mute_minutes: Number(e.target.value) })}
+                                style={{ flex: 1 }}
+                              >
+                                <option value={60}>1h</option>
+                                <option value={1440}>24h</option>
+                                <option value={10080}>7d</option>
+                                <option value={43200}>30d</option>
+                              </select>
+                              <button
+                                className="admin-refresh-btn"
+                                style={{ background: "#d97706", color: "#fff", whiteSpace: "nowrap" }}
+                                onClick={() => handleMute(u, u.draft_mute_minutes || 1440)}
+                                disabled={usersSavingId === `mute:${u.id}`}
+                              >
+                                {usersSavingId === `mute:${u.id}` ? "Muting..." : "Mute"}
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              )
+            })}
           </div>
         </section>
       </div>

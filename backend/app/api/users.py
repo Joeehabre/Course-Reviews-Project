@@ -182,4 +182,6 @@ async def _to_admin_user_out(db: DBDep, user) -> AdminUserOut:
         student_username=student.username if student else None,
         student_major=student.major if student else None,
         professor_name=professor_name,
+        is_blocked=bool(getattr(user, "is_blocked", False)),
+        muted_until=getattr(user, "muted_until", None),
     )

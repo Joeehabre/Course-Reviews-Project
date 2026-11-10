@@ -52,6 +52,8 @@ class UserOut(BaseModel):
     status: str
     created_at: datetime
     last_login: Optional[datetime]
+    is_blocked: bool = False
+    muted_until: Optional[datetime] = None
 
     model_config = {"from_attributes": True}
 
@@ -90,6 +92,8 @@ class AdminUserOut(BaseModel):
     student_username: Optional[str] = None
     student_major: Optional[str] = None
     professor_name: Optional[str] = None
+    is_blocked: bool = False
+    muted_until: Optional[datetime] = None
 
     model_config = {"from_attributes": True}
 
