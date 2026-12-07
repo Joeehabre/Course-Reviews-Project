@@ -45,7 +45,7 @@ In the collaborative phase of this project, my initial contributions included:
 
 ## The Problem
 
-Students rely on scattered informal sources, group chats, social media, to learn about courses and professors. There was no single, reliable, always-accessible place for honest structured feedback.
+Students rely on scattered informal sources (group chats and social media) to learn about courses and professors. There was no single, reliable, always-accessible place for honest structured feedback.
 
 ## The Solution
 
@@ -146,7 +146,7 @@ npm run dev
 
 The backend Newman suite reads its target host from environment variables instead of hardcoding localhost.
 
-Use [backend/scripts/run_newman_tests.ps1](backend/scripts/run_newman_tests.ps1) to run the collection. It reads `BACKEND_URL` from [backend/.env](backend/.env) when present, otherwise it falls back to `http://localhost:8000`.
+Use [backend/scripts/run_newman_tests.ps1](backend/scripts/run_newman_tests.ps1) to run the collection. It reads `BACKEND_URL` from `backend/.env` (see [backend/.env.example](backend/.env.example)) when present, otherwise it falls back to `http://localhost:8000`.
 
 For deployment, set `BACKEND_URL` to the public API URL. For local testing, leave it on the localhost default.
 
