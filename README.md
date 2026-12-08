@@ -72,7 +72,7 @@ A centralized review platform that:
 ## Project Structure
 
 ```
-271-Project/
+Course-Reviews-Project/
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/         # Route-level page components
