@@ -102,7 +102,7 @@ Course-Reviews-Project/
 cd backend
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # set DATABASE_URL and SECRET_KEY
+cp .env.example .env          # set DATABASE_URL, JWT_SECRET, and SESSION_SECRET
 alembic upgrade head          # run migrations
 uvicorn app.main:app --reload
 ```
